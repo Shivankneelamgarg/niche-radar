@@ -3,65 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Niche Radar</title>
+<title>Niche Radar - rising YouTube niches</title>
 <style>
-body{font-family:system-ui,sans-serif;margin:0;padding:24px;background:#fafafa;color:#111;max-width:1000px;margin:auto}
-h1{font-size:22px;margin:0 0 4px}
-p.sub{color:#555;margin:0 0 20px;font-size:14px}
-.card{background:#fff;border:1px solid #e3e3e3;border-radius:10px;padding:14px 16px;margin:0 0 12px}
-.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.name{font-weight:600;font-size:16px}
-.badge{font-size:12px;padding:2px 8px;border-radius:6px;background:#eee}
-.RISING{background:#d9f2e1;color:#0b5a26}.FORMING{background:#fdf0cf;color:#7a5200}
-.NEW{background:#dbe8ff;color:#123c8a}.ABROAD{background:#f3dcff;color:#5a1b7a}
-.meta{font-size:13px;color:#555;margin:6px 0}
-.ex{font-size:13px;margin:3px 0;word-break:break-word}
-a{color:#0b57d0}
-#msg{color:#777}
+:root{--bg:#0f1115;--card:#171a21;--line:#262b36;--tx:#eef0f4;--mut:#9aa3b2;--g:#27c46b;--y:#f0b429;--b:#5b9dff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1040px;margin:auto;padding:28px 18px 60px}
+h1{font-size:26px;margin:0}
+.sub{color:var(--mut);margin:6px 0 18px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;color:var(--mut)}
+.stat b{display:block;font-size:20px;color:var(--tx)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+.chip.on{color:#fff;border-color:var(--b);background:#1b2a44}
+h2{font-size:17px;margin:26px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 14px}
+.head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 4px}
+.badge{font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;letter-spacing:.3px}
+.RISING{background:#12351f;color:var(--g)}.FORMING{background:#3a2e0d;color:var(--y)}
+.cat{background:#1b2a44;color:#9ec2ff}.new{background:#2a1b44;color:#c9a8ff}.abroad{background:#44331b;color:#ffcf9e}
+.hook{font-size:19px;font-weight:650;margin:2px 0 4px}
+.meta{color:var(--mut);font-size:13px;margin:0 0 12px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.v{display:block;color:inherit;text-decoration:none;background:#0f1218;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.v:hover{border-color:var(--b)}
+.v img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#222}
+.v div{padding:8px 10px;font-size:12.5px}
+.v .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--tx)}
+.v .s{color:var(--mut);margin-top:3px}
+.v .fast{color:var(--g)}
+.more{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:8px 14px;cursor:pointer}
+.empty{color:var(--mut);padding:30px 0}
+footer{color:var(--mut);font-size:12px;margin-top:30px}
+a{color:var(--b)}
 </style>
 </head>
 <body>
-<h1>Niche Radar</h1>
-<p class="sub">YouTube niches that are rising right now. Updated by a scheduled job. <span id="stamp"></span></p>
-<div id="out"><p id="msg">Loading niches_today.csv ...</p></div>
+<div class="wrap">
+  <h1>Niche Radar</h1>
+  <p class="sub">YouTube niches that small creators are starting to win right now. <span id="stamp"></span></p>
+  <div class="stats" id="stats"></div>
+  <div class="chips" id="chips"></div>
+  <div id="rising"></div>
+  <div id="forming"></div>
+  <footer>RISING = 3+ creators uploaded matching videos in 48h and 2+ are speeding up. FORMING = 3+ creators, speed-up not proven yet. Not affiliated with YouTube or Google. <a href="https://github.com/Shivankneelamgarg/niche-radar">Source</a></footer>
+</div>
 <script>
-function parseCSV(t){
-  const rows=[];let row=[],cur="",q=false;
-  for(let i=0;i<t.length;i++){
-    const c=t[i];
-    if(q){ if(c==='"'){ if(t[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
-    else if(c==='"') q=true;
-    else if(c===','){ row.push(cur);cur=""; }
-    else if(c==='\n'){ row.push(cur);rows.push(row);row=[];cur=""; }
-    else if(c!=='\r') cur+=c;
-  }
-  if(cur.length||row.length){row.push(cur);rows.push(row);}
-  return rows;
+const IMG=/^https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/hqdefault\.jpg$/, VID=/^https:\/\/youtu\.be\/[\w-]+$/;
+let ALL=[], CAT="All", SHOW_ALL_FORMING=false;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
+const fmt=n=>Number(n).toLocaleString("en-IN");
+function video(c){
+  const a=el("a","v");a.rel="noopener";a.target="_blank";
+  if(VID.test(c.url))a.href=c.url;
+  if(IMG.test(c.thumb)){const i=el("img");i.src=c.thumb;i.loading="lazy";i.alt="";a.appendChild(i);}
+  const d=el("div");d.appendChild(el("div","t",c.title));
+  const s=el("div","s",c.channel+" - "+fmt(c.views)+" views");
+  if(c.vph!==null&&c.vph!==""&&c.vph!==undefined){const f=el("span",c.accelerating?"fast":"",c.accelerating?"  +"+fmt(c.vph)+"/hr now":"  "+fmt(c.vph)+"/hr");s.appendChild(f);}
+  d.appendChild(s);a.appendChild(d);return a;
 }
-function esc(s){return String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));}
-function exLine(s){
-  if(!s) return "";
-  const parts=s.split(" | ");
-  const url=parts[parts.length-1];
-  const text=parts.slice(0,-1).join(" | ");
-  const safe=/^https:\/\/youtu\.be\/[\w-]+$/.test(url)?url:null;
-  return '<div class="ex">'+esc(text)+(safe?' - <a href="'+safe+'" target="_blank" rel="noopener">watch</a>':'')+'</div>';
+function card(n){
+  const c=el("div","card"),h=el("div","head");
+  h.appendChild(el("span","badge "+n.status,n.status));
+  h.appendChild(el("span","badge cat",n.category||"Other"));
+  if(n.new_niche)h.appendChild(el("span","badge new","NEW"));
+  if(n.not_in_home_yet)h.appendChild(el("span","badge abroad",n.not_in_home_yet));
+  c.appendChild(h);
+  c.appendChild(el("div","hook",n.hook));
+  c.appendChild(el("div","meta","Niche: "+n.niche+"  |  "+n.creators+" creators, "+n.accelerating_creators+" speeding up  |  "+fmt(n.total_views)+" views  |  "+n.regions));
+  const t=el("div","thumbs");(n._cards||[]).forEach(x=>t.appendChild(video(x)));c.appendChild(t);
+  return c;
 }
-fetch("niches_today.csv",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
-  const rows=parseCSV(t).filter(r=>r.length>1);
-  const h=rows.shift();
-  const data=rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]||""])));
-  if(!data.length){document.getElementById("msg").textContent="No niches yet. Check back after a few runs.";return;}
-  document.getElementById("stamp").textContent="Last check: "+data[0].checked_at;
-  document.getElementById("out").innerHTML=data.map(d=>
-    '<div class="card"><div class="top"><span class="name">'+esc(d.niche)+'</span>'+
-    '<span class="badge '+esc(d.status)+'">'+esc(d.status)+'</span>'+
-    (d.new_niche?'<span class="badge NEW">NEW</span>':'')+
-    (d.not_in_home_yet?'<span class="badge ABROAD">'+esc(d.not_in_home_yet)+'</span>':'')+
-    '</div><div class="meta">'+esc(d.creators)+' creators, '+esc(d.accelerating_creators)+' speeding up, regions: '+esc(d.regions)+'</div>'+
-    exLine(d.example_1)+exLine(d.example_2)+exLine(d.example_3)+'</div>'
-  ).join("");
-}).catch(()=>{document.getElementById("msg").textContent="niches_today.csv not found yet. Run the radar first.";});
+function render(){
+  const list=ALL.filter(n=>CAT==="All"||n.category===CAT);
+  const r=list.filter(n=>n.status==="RISING"), f=list.filter(n=>n.status!=="RISING");
+  const R=document.getElementById("rising"),F=document.getElementById("forming");R.textContent="";F.textContent="";
+  R.appendChild(el("h2","","Rising now ("+r.length+")"));
+  if(!r.length)R.appendChild(el("div","empty","Nothing is speeding up yet. It needs two or more runs (about 3 hours) to measure speed."));
+  r.forEach(n=>R.appendChild(card(n)));
+  F.appendChild(el("h2","","Forming ("+f.length+")"));
+  (SHOW_ALL_FORMING?f:f.slice(0,8)).forEach(n=>F.appendChild(card(n)));
+  if(f.length>8&&!SHOW_ALL_FORMING){const b=el("button","more","Show all "+f.length);b.onclick=()=>{SHOW_ALL_FORMING=true;render();};F.appendChild(b);}
+}
+fetch("niches_today.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+  ALL=j.niches;
+  document.getElementById("stamp").textContent="Last check: "+j.checked_at;
+  const rising=ALL.filter(n=>n.status==="RISING").length;
+  const S=document.getElementById("stats");
+  [["Rising",rising],["Forming",ALL.length-rising],["Categories",new Set(ALL.map(n=>n.category)).size]].forEach(([k,v])=>{
+    const s=el("div","stat");s.appendChild(el("b","",v));s.appendChild(document.createTextNode(k));S.appendChild(s);});
+  const cats=["All",...[...new Set(ALL.map(n=>n.category))].sort()];
+  const C=document.getElementById("chips");
+  cats.forEach(c=>{const b=el("button","chip"+(c===CAT?" on":""),c);b.onclick=()=>{CAT=c;SHOW_ALL_FORMING=false;[...C.children].forEach(x=>x.classList.toggle("on",x.textContent===c));render();};C.appendChild(b);});
+  render();
+}).catch(()=>{document.getElementById("rising").appendChild(el("div","empty","No data yet. The first scan has to finish and publish niches_today.json."));});
 </script>
 </body>
 </html>

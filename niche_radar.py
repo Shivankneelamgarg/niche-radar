@@ -87,8 +87,20 @@ par pe ek do hi nahi na to toh sab apna apni apne mera meri mere tera teri tere 
 ना तो सब अपना अपनी अपने मेरा मेरी मेरे तेरा तेरी हम तुम आप लोग वाला वाली वाले कहानी हिंदी कहानियां
 """.split())
 
+# Words too broad to be a niche on their own (they still count inside longer phrases).
+GENERIC = set("""
+all family kids funny comedy emotional moral real life love time most more one two three people world
+story stories tamil telugu english video song songs music game games gaming news
+""".split())
+
+CATEGORY_NAMES = {
+    "1": "Film & Animation", "2": "Autos", "10": "Music", "15": "Pets", "17": "Sports", "19": "Travel",
+    "20": "Gaming", "22": "People & Blogs", "23": "Comedy", "24": "Entertainment", "25": "News",
+    "26": "How-to & Style", "27": "Education", "28": "Science & Tech",
+}
+
 WATCH_FIELDS = ["video_id", "channel_id", "channel", "title", "tags", "published_at", "subs", "first_tracked",
-                "regions"]
+                "regions", "category"]
 SNAP_FIELDS = ["checked_at", "video_id", "views"]
 _TIME_OFFSET_HOURS = 0  # used only by tests
 
@@ -224,7 +236,7 @@ def terms_of(title, tags):
     text = re.sub(r"[^\wऀ-ॿ#\s]", " ", text)
     words = [w.strip("#_") for w in text.split()]
     words = [w for w in words if len(w) > 2 and w not in STOP and not w.isdigit()]
-    found = set(words)
+    found = {w for w in words if w not in GENERIC}
     found.update(f"{a} {b}" for a, b in zip(words, words[1:]) if a != b)
     return found
 
@@ -303,8 +315,13 @@ def analyze(now):
             return f"{r['channel']} | {r['title'][:55]} | {r['views']:,} views | {speed} | {r['url']}"
 
         recent_speeds = [r["recent_vph"] for r in items if r["recent_vph"] is not None]
+        cats = [CATEGORY_NAMES.get(r.get("category") or "", "Other") for r in items]
+        category = max(set(cats), key=cats.count)
+        lead = examples[0]
         rows.append({
             "checked_at": now.strftime("%Y-%m-%d %H:%M UTC"),
+            "category": category,
+            "hook": lead["title"][:90],
             "status": status,
             "new_niche": "NEW" if term not in known_niches else "",
             "regions": ", ".join(regions),
@@ -322,6 +339,12 @@ def analyze(now):
             "example_1": ex(0),
             "example_2": ex(1),
             "example_3": ex(2),
+            "_cards": [
+                {"title": r["title"], "channel": r["channel"], "views": r["views"], "vph": r["recent_vph"],
+                 "url": r["url"], "thumb": f"https://i.ytimg.com/vi/{r['video_id']}/hqdefault.jpg",
+                 "accelerating": r["accelerating"]}
+                for r in examples[:3]
+            ],
         })
 
     rows.sort(key=lambda r: (r["status"] == "RISING", r["score"], r["total_views"]), reverse=True)
@@ -329,6 +352,12 @@ def analyze(now):
         print("Abhi koi niche nahi bana (3 alag creators wala). Kuch runs ke baad dobara dekho.")
         return
 
+    write_json("niches_today.json", {
+        "checked_at": rows[0]["checked_at"],
+        "niches": [{k: v for k, v in r.items() if k not in ("example_1", "example_2", "example_3")} for r in rows[:60]],
+    })
+    for r in rows:
+        r.pop("_cards", None)
     write_csv("niches_today.csv", list(rows[0]), rows)
     append_csv("niche_history.csv", ["checked_at", "niche", "status", "creators", "accelerating_creators"], rows)
 
@@ -400,7 +429,9 @@ def scan(now):
             (views >= MIN_VIEWS and outlier >= MIN_OUTLIER)
             or (fresh and views >= FRESH_MIN_VIEWS and outlier >= FRESH_MIN_OUTLIER)
         )
+        category_id = v["snippet"].get("categoryId", "")
         if vid in watch:
+            watch[vid]["category"] = category_id
             watch[vid]["subs"] = subs
             old = set(filter(None, (watch[vid].get("regions") or "").split("|")))
             watch[vid]["regions"] = "|".join(sorted(old | found[vid]))
@@ -410,6 +441,7 @@ def scan(now):
                 "title": v["snippet"]["title"], "tags": "|".join(v["snippet"].get("tags", [])[:15]),
                 "published_at": v["snippet"]["publishedAt"], "subs": subs, "first_tracked": now.isoformat(),
                 "regions": "|".join(sorted(found[vid])),
+                "category": category_id,
             }
             creators_seen.setdefault(ch["id"], now.isoformat())
             added += 1

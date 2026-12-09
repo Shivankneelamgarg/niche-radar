@@ -1,0 +1,13 @@
+.env
+.env.*
+*.key
+__pycache__/
+.venv/
+data/
+watchlist.csv
+view_snapshots.csv
+creators_seen.json
+niche_history.csv
+niches_today.csv
+seeds.json
+.DS_Store

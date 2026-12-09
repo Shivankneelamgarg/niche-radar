@@ -1,0 +1,73 @@
+name: niche-radar
+
+on:
+  schedule:
+    - cron: "30 2 * * *"    # scan: daily, 08:00 IST
+    - cron: "0 */3 * * *"   # track: every 3 hours
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "scan or track"
+        default: "scan"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: niche-radar
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Prepare data branch
+        run: |
+          git config user.name "niche-radar-bot"
+          git config user.email "niche-radar-bot@users.noreply.github.com"
+          git fetch origin data || true
+          if git show-ref --verify --quiet refs/remotes/origin/data; then
+            git worktree add -B data data origin/data
+          else
+            git worktree add --detach data
+            (cd data && git checkout --orphan data && git rm -rf . -q || true)
+          fi
+
+      - name: Pick mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            M="${{ github.event.inputs.mode }}"
+          elif [ "${{ github.event.schedule }}" = "30 2 * * *" ]; then
+            M="scan"
+          else
+            M="track"
+          fi
+          if [ "$M" = "track" ] && [ ! -f data/watchlist.csv ]; then M="scan"; fi
+          echo "mode=$M" >> "$GITHUB_OUTPUT"
+
+      - name: Run radar
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          RADAR_MODE: ${{ steps.mode.outputs.mode }}
+          RADAR_DATA_DIR: data
+        run: python niche_radar.py
+
+      - name: Publish data
+        if: always()
+        run: |
+          cp docs/index.html data/index.html
+          cd data
+          git add -A
+          git diff --cached --quiet || git commit -m "radar ${{ steps.mode.outputs.mode }} $(date -u +%F\ %H:%M)"
+          git push origin data

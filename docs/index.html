@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Niche Radar</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:24px;background:#fafafa;color:#111;max-width:1000px;margin:auto}
+h1{font-size:22px;margin:0 0 4px}
+p.sub{color:#555;margin:0 0 20px;font-size:14px}
+.card{background:#fff;border:1px solid #e3e3e3;border-radius:10px;padding:14px 16px;margin:0 0 12px}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.name{font-weight:600;font-size:16px}
+.badge{font-size:12px;padding:2px 8px;border-radius:6px;background:#eee}
+.RISING{background:#d9f2e1;color:#0b5a26}.FORMING{background:#fdf0cf;color:#7a5200}
+.NEW{background:#dbe8ff;color:#123c8a}.ABROAD{background:#f3dcff;color:#5a1b7a}
+.meta{font-size:13px;color:#555;margin:6px 0}
+.ex{font-size:13px;margin:3px 0;word-break:break-word}
+a{color:#0b57d0}
+#msg{color:#777}
+</style>
+</head>
+<body>
+<h1>Niche Radar</h1>
+<p class="sub">YouTube niches that are rising right now. Updated by a scheduled job. <span id="stamp"></span></p>
+<div id="out"><p id="msg">Loading niches_today.csv ...</p></div>
+<script>
+function parseCSV(t){
+  const rows=[];let row=[],cur="",q=false;
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ row.push(cur);cur=""; }
+    else if(c==='\n'){ row.push(cur);rows.push(row);row=[];cur=""; }
+    else if(c!=='\r') cur+=c;
+  }
+  if(cur.length||row.length){row.push(cur);rows.push(row);}
+  return rows;
+}
+function esc(s){return String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));}
+function exLine(s){
+  if(!s) return "";
+  const parts=s.split(" | ");
+  const url=parts[parts.length-1];
+  const text=parts.slice(0,-1).join(" | ");
+  const safe=/^https:\/\/youtu\.be\/[\w-]+$/.test(url)?url:null;
+  return '<div class="ex">'+esc(text)+(safe?' - <a href="'+safe+'" target="_blank" rel="noopener">watch</a>':'')+'</div>';
+}
+fetch("niches_today.csv",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
+  const rows=parseCSV(t).filter(r=>r.length>1);
+  const h=rows.shift();
+  const data=rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]||""])));
+  if(!data.length){document.getElementById("msg").textContent="No niches yet. Check back after a few runs.";return;}
+  document.getElementById("stamp").textContent="Last check: "+data[0].checked_at;
+  document.getElementById("out").innerHTML=data.map(d=>
+    '<div class="card"><div class="top"><span class="name">'+esc(d.niche)+'</span>'+
+    '<span class="badge '+esc(d.status)+'">'+esc(d.status)+'</span>'+
+    (d.new_niche?'<span class="badge NEW">NEW</span>':'')+
+    (d.not_in_home_yet?'<span class="badge ABROAD">'+esc(d.not_in_home_yet)+'</span>':'')+
+    '</div><div class="meta">'+esc(d.creators)+' creators, '+esc(d.accelerating_creators)+' speeding up, regions: '+esc(d.regions)+'</div>'+
+    exLine(d.example_1)+exLine(d.example_2)+exLine(d.example_3)+'</div>'
+  ).join("");
+}).catch(()=>{document.getElementById("msg").textContent="niches_today.csv not found yet. Run the radar first.";});
+</script>
+</body>
+</html>

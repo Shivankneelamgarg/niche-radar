@@ -251,7 +251,7 @@ footer { margin: 28px 0 35px; padding-top: 13px; border-top: 1px solid var(--lin
   </div>
   <section class="results" id="rising" aria-label="Rising niches"></section>
   <section class="results" id="forming" aria-label="Forming niches"></section>
-  <footer>Rising topics have matching uploads from at least 3 creators in 48 hours, with 2 or more speeding up. Forming topics are still being measured. Independent project. Not affiliated with YouTube or Google.</footer>
+  <footer>Rising topics have matching uploads from at least 3 creators in 48 hours, with 2 or more speeding up. Forming topics are still being measured. Independent project. Not affiliated with YouTube or Google. Uses YouTube API Services; by using this page you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a> and the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</footer>
 </main>
 <script>
 const IMG=/^https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/hqdefault\.jpg$/, VID=/^https:\/\/youtu\.be\/[\w-]+$/;
@@ -282,10 +282,11 @@ function card(n){
   c.appendChild(h);
   c.appendChild(el("h3","topic",n.niche.charAt(0).toUpperCase()+n.niche.slice(1)));
   const measured=Number.isInteger(n.measured_creators) ? n.measured_creators : null;
-  const speedEvidence=measured===0 ? "Waiting for another view snapshot"
-    : measured!==null ? n.accelerating_creators+" of "+measured+" measured creators speeding up"
-    : n.accelerating_creators+" creators speeding up";
-  c.appendChild(el("p","evidence",speedEvidence));
+  if(measured!==0){
+    const speedEvidence=measured!==null ? n.accelerating_creators+" of "+measured+" measured creators speeding up"
+      : n.accelerating_creators+" creators speeding up";
+    c.appendChild(el("p","evidence",speedEvidence));
+  }
   c.appendChild(el("div","meta",n.creators+" creators · "+fmt(n.total_views)+" views · "+n.regions));
   const t=el("div","thumbs");(n._cards||[]).forEach(x=>t.appendChild(video(x)));c.appendChild(t);
   return c;
@@ -363,15 +364,31 @@ function render(){
   appendCards(F,SHOW_ALL_FORMING?f:f.slice(0,8));
   if(f.length>8&&!SHOW_ALL_FORMING){const b=el("button","more","Show all "+f.length);b.onclick=()=>{SHOW_ALL_FORMING=true;render();};F.appendChild(b);}
 }
-fetch("niches_today.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
-  ALL=j.niches;
-  document.getElementById("stamp").textContent="Last check: "+j.checked_at;
-  country.disabled=false;
-  renderFilters();
-}).catch(()=>{
-  document.getElementById("stamp").textContent="Snapshot unavailable";
-  document.getElementById("rising").appendChild(el("div","empty","The latest snapshot could not be loaded."));
-});
+let CHECKED_AT="", LOADED=false;
+function ago(){
+  const t=Date.parse(CHECKED_AT.replace(" UTC","Z").replace(" ","T"));
+  if(!Number.isFinite(t))return "";
+  const m=Math.max(0,Math.round((Date.now()-t)/60000));
+  return m<60 ? m+" min ago" : m<2880 ? Math.round(m/60)+" h ago" : Math.round(m/1440)+" days ago";
+}
+function stamp(){
+  if(CHECKED_AT)document.getElementById("stamp").textContent="Last check: "+CHECKED_AT+" ("+ago()+"). This page refreshes by itself.";
+}
+function load(){
+  return fetch("niches_today.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+    const changed=j.checked_at!==CHECKED_AT||!LOADED;
+    CHECKED_AT=j.checked_at;LOADED=true;stamp();
+    if(changed){ALL=j.niches;country.disabled=false;renderFilters();}
+  }).catch(()=>{
+    if(LOADED)return;
+    document.getElementById("stamp").textContent="Snapshot unavailable";
+    document.getElementById("rising").replaceChildren(el("div","empty","The latest snapshot could not be loaded."));
+  });
+}
+load();
+setInterval(load,5*60*1000);
+setInterval(stamp,60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load();});
 </script>
 </body>
 </html>

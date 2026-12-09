@@ -37,6 +37,10 @@ The dashboard reads `niches_today.json` and shows supporting videos with recent 
 
 To preview locally, place the page and JSON in the same directory and run `python -m http.server`.
 
+## Safety and refresh
+- Nobody needs to press anything. The page reloads its data every 5 minutes, and the jobs run on a schedule.
+- Quota guard: if a `scan` is requested less than 20 hours after the last one, it runs a cheap `track` instead. Set `RADAR_FORCE_SCAN=1` to override.
+
 ## Notes
 - Keep your API key out of the code. Use env vars or Secrets only.
 - Videos stay in the watchlist for 7 days only.

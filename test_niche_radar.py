@@ -43,6 +43,16 @@ class RadarQualityTests(unittest.TestCase):
         self.assertEqual(len({item["channel_id"] for item in selected}), 3)
         self.assertEqual(len(radar.choose_examples(items, {"0", "1", "2", "3"})), 2)
 
+    def test_second_scan_inside_cooldown_is_blocked(self):
+        now = datetime(2026, 12, 10, 3, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as directory, patch.object(radar, "DATA_DIR", directory):
+            self.assertFalse(radar.scanned_recently(now))
+            radar.write_json("last_scan.json", {"at": (now - timedelta(hours=8)).isoformat()})
+            self.assertTrue(radar.scanned_recently(now))
+            self.assertFalse(radar.scanned_recently(now + timedelta(hours=13)))
+            with patch.dict("os.environ", {"RADAR_FORCE_SCAN": "1"}):
+                self.assertFalse(radar.scanned_recently(now))
+
     def test_empty_snapshot_clears_old_report(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(radar, "DATA_DIR", directory):
             report = Path(directory, "niches_today.json")

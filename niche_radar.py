@@ -74,6 +74,7 @@ ACCEL_FACTOR = 1.2         # recent speed must be 20% above earlier average
 MIN_GAIN = 300             # ignore speed-ups smaller than 300 views (noise)
 MIN_GAP_HOURS = 1          # snapshots closer than this are not compared
 SEED_SEARCHES_PER_RUN = 15
+SCAN_COOLDOWN_HOURS = 20   # a second scan inside this window is turned into a cheap track
 # ------------------------------------------
 
 STOP = set("""
@@ -433,6 +434,7 @@ def analyze(now):
 
 # ---------- modes ----------
 def scan(now):
+    write_json("last_scan.json", {"at": now.isoformat()})  # written first: a failed scan still used quota
     since_main = now - timedelta(hours=HOURS_BACK)
     since_fresh = now - timedelta(hours=FRESH_HOURS)
     found = defaultdict(set)   # video_id -> regions it was found in
@@ -505,6 +507,14 @@ def scan(now):
     take_snapshots(watch, now, {k: v for k, v in videos.items() if k in watch})
 
 
+def scanned_recently(now):
+    """A scan costs ~5,600 of the 10,000 daily units; never allow two inside the cooldown."""
+    if os.environ.get("RADAR_FORCE_SCAN") == "1":
+        return False
+    last = read_json("last_scan.json", {}).get("at")
+    return bool(last) and hours_between(parse_time(last), now) < SCAN_COOLDOWN_HOURS
+
+
 def track(now):
     watch = load_watchlist(now)
     if not watch:
@@ -521,9 +531,14 @@ def main():
         sys.exit("YT_API_KEY set nahi hai.")
     os.makedirs(DATA_DIR, exist_ok=True)
     now = utcnow()
-    if MODE == "scan":
+    mode = MODE
+    if mode == "scan" and scanned_recently(now) and load_watchlist(now):
+        print(f"Last scan was under {SCAN_COOLDOWN_HOURS}h ago. Running a cheap track instead "
+              "to protect the daily quota (set RADAR_FORCE_SCAN=1 to override).")
+        mode = "track"
+    if mode == "scan":
         scan(now)
-    elif MODE == "track":
+    elif mode == "track":
         track(now)
     else:
         sys.exit("RADAR_MODE sirf 'scan' ya 'track' ho sakta hai.")

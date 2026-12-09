@@ -1,5 +1,7 @@
 # Niche Radar
 
+[Open the live dashboard](https://shivankneelamgarg.github.io/niche-radar/)
+
 Catch YouTube niches while they are rising, not after they have blown up.
 
 It watches small creators (under 100k subs). When 3 or more different creators post matching videos within 48 hours and at least 2 of them are speeding up, the niche is marked RISING.
@@ -7,7 +9,7 @@ It watches small creators (under 100k subs). When 3 or more different creators p
 ## What it does
 - `scan` (once a day): searches YouTube India, plus Shorts in US and UK, and adds outlier videos to a watchlist.
 - `track` (every 3 hours): re-checks views of watchlist videos (about 1 quota unit per 50 videos).
-- Groups videos by shared title and tag words, and writes `niches_today.csv`.
+- Groups videos using shared terms and phrases across distinct creators. Near-duplicate groups with the same market coverage are combined, and cards favor distinct example videos.
 - A niche seen only abroad is tagged `NOT IN IN YET`.
 
 ## Quota
@@ -31,7 +33,9 @@ RADAR_MODE=track python niche_radar.py
 Data files are written to the current folder, or to `RADAR_DATA_DIR`.
 
 ## Live page
-`docs/index.html` shows `niches_today.csv` as cards. To view locally, put the page next to the CSV and run `python -m http.server`. GitHub Pages on a private repo needs a paid GitHub plan.
+The dashboard reads `niches_today.json` and shows supporting videos with recent and earlier views per hour when available. Choose India, United States, or United Kingdom to filter where a niche was spotted. Card totals describe the full niche across markets.
+
+To preview locally, place the page and JSON in the same directory and run `python -m http.server`.
 
 ## Notes
 - Keep your API key out of the code. Use env vars or Secrets only.

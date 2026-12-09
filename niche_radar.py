@@ -80,17 +80,21 @@ STOP = set("""
 the a an and or of to in on for with is are was be this that my your our you me i it its at by from
 as how what why when who new video videos short shorts ytshorts youtubeshorts viral trending trend
 fyp foryou subscribe like share comment part full episode ep official latest best top vs day live
-watch funny reels reel status whatsapp story stories kahani hindi india
+watch funny reels reel status whatsapp story stories kahani hindi india youtube
+had has have did does can could would should will get got gets going goes went look looks
 ka ki ke ko se me mein hai hain tha thi the aur ya bhi ye yeh wo woh kya kaise kyu kyun jab tak
 par pe ek do hi nahi na to toh sab apna apni apne mera meri mere tera teri tere hum tum aap log
 का की के को से में है हैं था थी थे और या भी ये यह वो वह क्या कैसे क्यों जब तक पर एक दो ही नहीं
 ना तो सब अपना अपनी अपने मेरा मेरी मेरे तेरा तेरी हम तुम आप लोग वाला वाली वाले कहानी हिंदी कहानियां
+हुआ हुई हुए गया गई गए दिया दिए देखा देख लो आया आई आए
 """.split())
 
 # Words too broad to be a niche on their own (they still count inside longer phrases).
 GENERIC = set("""
 all family kids funny comedy emotional moral real life love time most more one two three people world
 story stories tamil telugu english video song songs music game games gaming news
+cartoon cartoons animation animated content channel funnyvideos shortvideo shortsfeed
+indian village baby meme memes nostalgia cute रात
 """.split())
 
 CATEGORY_NAMES = {
@@ -102,6 +106,12 @@ CATEGORY_NAMES = {
 WATCH_FIELDS = ["video_id", "channel_id", "channel", "title", "tags", "published_at", "subs", "first_tracked",
                 "regions", "category"]
 SNAP_FIELDS = ["checked_at", "video_id", "views"]
+REPORT_FIELDS = [
+    "checked_at", "category", "hook", "status", "new_niche", "regions", "not_in_home_yet", "niche",
+    "also_called", "score", "creators", "accelerating_creators", "newly_seen_creators", "videos",
+    "total_views", "median_recent_vph", "speed_data", "measured_creators",
+    "example_1", "example_2", "example_3",
+]
 _TIME_OFFSET_HOURS = 0  # used only by tests
 
 
@@ -232,13 +242,97 @@ def velocity(snaps, published_at):
 
 # ---------- niche grouping ----------
 def terms_of(title, tags):
-    text = (title + " " + " ".join(tags[:15])).lower()
-    text = re.sub(r"[^\wऀ-ॿ#\s]", " ", text)
-    words = [w.strip("#_") for w in text.split()]
-    words = [w for w in words if len(w) > 2 and w not in STOP and not w.isdigit()]
-    found = {w for w in words if w not in GENERIC}
-    found.update(f"{a} {b}" for a, b in zip(words, words[1:]) if a != b)
+    # Each tag is an independent phrase. Joining tags creates phrases nobody used.
+    hashtag = re.compile(r"#([\wऀ-ॿ]+)")
+    phrases = [hashtag.sub(" ", title), *hashtag.findall(title), *tags[:15]]
+    found = set()
+    for phrase in phrases:
+        words = re.findall(r"[\wऀ-ॿ]+", phrase.lower())
+        words = [w.strip("_") for w in words]
+        words = [w for w in words if len(w) > 2 and w not in STOP and not w.isdigit()]
+        found.update(w for w in words if w not in GENERIC)
+        found.update(
+            f"{a} {b}" for a, b in zip(words, words[1:])
+            if a != b and not (a in GENERIC and b in GENERIC)
+        )
     return found
+
+
+def regions_of(items):
+    return {region for item in items
+            for region in (item.get("regions") or PRIMARY_REGION[0]).split("|") if region}
+
+
+def group_niches(records):
+    groups = defaultdict(list)
+    for record in records:
+        for term in terms_of(record["title"], record["tags"].split("|")):
+            groups[term].append(record)
+
+    candidates = []
+    for term, items in groups.items():
+        creators = {item["channel_id"] for item in items}
+        if len(creators) >= MIN_CREATORS:
+            accelerating = {item["channel_id"] for item in items if item["accelerating"]}
+            candidates.append((term, items, creators, len(accelerating) >= MIN_ACCELERATING))
+
+    # Keep a specific label for shared evidence, but preserve independently verified
+    # rising topics and topics observed in a different group of markets.
+    candidates.sort(key=lambda c: (-c[3], -len(c[0].split()), -len(c[2]), c[0]))
+    kept, aliases, evidence = [], defaultdict(list), []
+    for term, items, creators, rising in candidates:
+        videos = {item["video_id"] for item in items}
+        regions = regions_of(items)
+        match = next((label for label, prior_videos, prior_regions, prior_rising in evidence
+                      if regions == prior_regions and (not rising or prior_rising)
+                      and len(videos & prior_videos) / len(videos | prior_videos) >= 0.65), None)
+        if match is not None:
+            if len(aliases[match]) < 3:
+                aliases[match].append(term)
+        else:
+            kept.append((term, creators, items))
+            evidence.append((term, videos, regions, rising))
+    return kept, aliases
+
+
+def choose_examples(items, used_videos):
+    best = {}
+    for item in items:
+        # Prefer acceleration evidence, then a fresh example from this creator.
+        speed = item["recent_vph"]
+        rank = (item["accelerating"], item["video_id"] not in used_videos,
+                speed is not None, speed or 0, item["views"], item["video_id"])
+        current = best.get(item["channel_id"])
+        if current is None or rank > current[0]:
+            best[item["channel_id"]] = (rank, item)
+    ranked = [item for _, item in sorted(best.values(), key=lambda pair: pair[0], reverse=True)]
+    examples = ranked[:2]
+    extra = next((item for item in ranked[2:] if item["video_id"] not in used_videos), None)
+    if extra is not None:
+        examples.append(extra)
+    return examples
+
+
+def example_text(record):
+    before, recent = record["earlier_vph"], record["recent_vph"]
+    speed = f"{recent}/hr now vs {before}/hr before" if recent is not None else "speed: next run"
+    return f"{record['channel']} | {record['title'][:55]} | {record['views']:,} views | {speed} | {record['url']}"
+
+
+def add_examples(rows):
+    used_videos = set()
+    for row in rows:
+        examples = choose_examples(row.pop("_matches"), used_videos)
+        used_videos.update(record["video_id"] for record in examples)
+        row["hook"] = examples[0]["title"][:90]
+        for index, record in enumerate(examples, start=1):
+            row[f"example_{index}"] = example_text(record)
+        row["_cards"] = [
+            {"title": r["title"], "channel": r["channel"], "views": r["views"], "vph": r["recent_vph"],
+             "earlier_vph": r["earlier_vph"], "url": r["url"], "accelerating": r["accelerating"],
+             "thumb": f"https://i.ytimg.com/vi/{r['video_id']}/hqdefault.jpg"}
+            for r in examples
+        ]
 
 
 def analyze(now):
@@ -263,26 +357,7 @@ def analyze(now):
         records.append({**w, **vel, "outlier_x": round(vel["views"] / max(subs, 100), 1),
                         "url": f"https://youtu.be/{vid}"})
 
-    groups = defaultdict(list)
-    for rec in records:
-        for t in terms_of(rec["title"], [x for x in rec["tags"].split("|") if x]):
-            groups[t].append(rec)
-
-    candidates = []
-    for term, items in groups.items():
-        creators = {r["channel_id"] for r in items}
-        if len(creators) >= MIN_CREATORS:
-            candidates.append((term, frozenset(creators), items))
-
-    # words that cover exactly the same videos are one niche: keep the longest name, list the rest
-    same_videos = defaultdict(list)
-    for term, creators, items in candidates:
-        same_videos[frozenset(r["video_id"] for r in items)].append((term, creators, items))
-    kept, aliases = [], {}
-    for group in same_videos.values():
-        group.sort(key=lambda c: (-len(c[0].split()), -len(c[0])))
-        kept.append(group[0])
-        aliases[group[0][0]] = ", ".join(c[0] for c in group[1:4])
+    kept, aliases = group_niches(records)
 
     known_niches = {r["niche"] for r in read_csv("niche_history.csv")}
     rows = []
@@ -295,39 +370,21 @@ def analyze(now):
             and parse_time(creators_seen[r["channel_id"]]) >= window_start
         })
         status = "RISING" if len(accel_creators) >= MIN_ACCELERATING else "FORMING"
-        regions = sorted({x for r in items for x in (r.get("regions") or PRIMARY_REGION[0]).split("|") if x})
+        regions = sorted(regions_of(items))
         abroad_only = PRIMARY_REGION[0] not in regions
-
-        best_per_creator = {}
-        for r in items:
-            key = r["recent_vph"] if r["recent_vph"] is not None else -1
-            cur = best_per_creator.get(r["channel_id"])
-            if not cur or (key, r["views"]) > (cur[0], cur[1]["views"]):
-                best_per_creator[r["channel_id"]] = (key, r)
-        examples = sorted((x[1] for x in best_per_creator.values()),
-                          key=lambda r: (r["accelerating"], r["recent_vph"] or 0, r["views"]), reverse=True)
-
-        def ex(i):
-            if i >= len(examples):
-                return ""
-            r = examples[i]
-            speed = f"{r['recent_vph']}/hr now vs {r['earlier_vph']}/hr before" if r["recent_vph"] is not None else "speed: next run"
-            return f"{r['channel']} | {r['title'][:55]} | {r['views']:,} views | {speed} | {r['url']}"
-
         recent_speeds = [r["recent_vph"] for r in items if r["recent_vph"] is not None]
         cats = [CATEGORY_NAMES.get(r.get("category") or "", "Other") for r in items]
-        category = max(set(cats), key=cats.count)
-        lead = examples[0]
+        category = max(sorted(set(cats)), key=cats.count)
         rows.append({
             "checked_at": now.strftime("%Y-%m-%d %H:%M UTC"),
             "category": category,
-            "hook": lead["title"][:90],
+            "hook": "",
             "status": status,
             "new_niche": "NEW" if term not in known_niches else "",
             "regions": ", ".join(regions),
             "not_in_home_yet": f"NOT IN {PRIMARY_REGION[0]} YET" if abroad_only else "",
             "niche": term,
-            "also_called": aliases.get(term, ""),
+            "also_called": ", ".join(aliases[term]),
             "score": len(creators) + 3 * len(accel_creators) + 2 * len(new_creators),
             "creators": len(creators),
             "accelerating_creators": len(accel_creators),
@@ -336,29 +393,24 @@ def analyze(now):
             "total_views": sum(r["views"] for r in items),
             "median_recent_vph": round(statistics.median(recent_speeds)) if recent_speeds else "",
             "speed_data": "yes" if has_speed_data else "waiting for next run",
-            "example_1": ex(0),
-            "example_2": ex(1),
-            "example_3": ex(2),
-            "_cards": [
-                {"title": r["title"], "channel": r["channel"], "views": r["views"], "vph": r["recent_vph"],
-                 "url": r["url"], "thumb": f"https://i.ytimg.com/vi/{r['video_id']}/hqdefault.jpg",
-                 "accelerating": r["accelerating"]}
-                for r in examples[:3]
-            ],
+            "measured_creators": len({r["channel_id"] for r in items if r["recent_vph"] is not None}),
+            "_matches": items,
         })
 
-    rows.sort(key=lambda r: (r["status"] == "RISING", r["score"], r["total_views"]), reverse=True)
-    if not rows:
-        print("Abhi koi niche nahi bana (3 alag creators wala). Kuch runs ke baad dobara dekho.")
-        return
-
+    rows.sort(key=lambda r: (
+        r["status"] == "RISING",
+        len(r["niche"].split()) > 1 if r["status"] == "FORMING" else True,
+        r["score"], r["total_views"], r["niche"],
+    ), reverse=True)
+    add_examples(rows)
     write_json("niches_today.json", {
-        "checked_at": rows[0]["checked_at"],
-        "niches": [{k: v for k, v in r.items() if k not in ("example_1", "example_2", "example_3")} for r in rows[:60]],
+        "checked_at": now.strftime("%Y-%m-%d %H:%M UTC"),
+        "niches": [{k: v for k, v in r.items() if not k.startswith("example_")} for r in rows[:60]],
     })
-    for r in rows:
-        r.pop("_cards", None)
-    write_csv("niches_today.csv", list(rows[0]), rows)
+    write_csv("niches_today.csv", REPORT_FIELDS, rows)
+    if not rows:
+        print("No niches met the reporting threshold in this snapshot.")
+        return
     append_csv("niche_history.csv", ["checked_at", "niche", "status", "creators", "accelerating_creators"], rows)
 
     seeds = read_json("seeds.json", [])
@@ -374,8 +426,9 @@ def analyze(now):
         print(f"{tags} {r['niche']}{also} | {r['creators']} creators, {r['accelerating_creators']} speeding up"
               + (f" | first seen: {r['newly_seen_creators']}" if r["newly_seen_creators"] else ""))
         for i in (1, 2, 3):
-            if r[f"example_{i}"]:
-                print(f"     {r[f'example_{i}']}")
+            example = r.get(f"example_{i}")
+            if example:
+                print(f"     {example}")
 
 
 # ---------- modes ----------

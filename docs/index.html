@@ -28,7 +28,8 @@ h2{font-size:17px;margin:26px 0 10px}
 .badge{font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;letter-spacing:.3px}
 .RISING{background:#12351f;color:var(--g)}.FORMING{background:#3a2e0d;color:var(--y)}
 .cat{background:#1b2a44;color:#9ec2ff}.new{background:#2a1b44;color:#c9a8ff}.abroad{background:#44331b;color:#ffcf9e}
-.hook{font-size:19px;font-weight:650;margin:2px 0 4px}
+.topic{font-size:19px;font-weight:650;margin:2px 0 4px;overflow-wrap:anywhere}
+.evidence{color:var(--tx);font-size:13px;margin:0 0 5px}
 .meta{color:var(--mut);font-size:13px;margin:0 0 12px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .v{display:block;color:inherit;text-decoration:none;background:#0f1218;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -78,7 +79,10 @@ function video(c){
   if(IMG.test(c.thumb)){const i=el("img");i.src=c.thumb;i.loading="lazy";i.alt="";a.appendChild(i);}
   const d=el("div");d.appendChild(el("div","t",c.title));
   const s=el("div","s",c.channel+" - "+fmt(c.views)+" views");
-  if(c.vph!==null&&c.vph!==""&&c.vph!==undefined){const f=el("span",c.accelerating?"fast":"",c.accelerating?"  +"+fmt(c.vph)+"/hr now":"  "+fmt(c.vph)+"/hr");s.appendChild(f);}
+  if(Number.isFinite(c.vph)){
+    const before=Number.isFinite(c.earlier_vph) ? " vs "+fmt(c.earlier_vph)+"/hr earlier" : "";
+    s.appendChild(el("span",c.accelerating?"fast":""," · "+fmt(c.vph)+"/hr now"+before));
+  }
   d.appendChild(s);a.appendChild(d);return a;
 }
 function card(n){
@@ -88,8 +92,13 @@ function card(n){
   if(n.new_niche)h.appendChild(el("span","badge new","NEW"));
   if(n.not_in_home_yet)h.appendChild(el("span","badge abroad",n.not_in_home_yet));
   c.appendChild(h);
-  c.appendChild(el("div","hook",n.hook));
-  c.appendChild(el("div","meta","Niche: "+n.niche+"  |  "+n.creators+" creators, "+n.accelerating_creators+" speeding up  |  "+fmt(n.total_views)+" views  |  "+n.regions));
+  c.appendChild(el("h3","topic",n.niche.charAt(0).toUpperCase()+n.niche.slice(1)));
+  const measured=Number.isInteger(n.measured_creators) ? n.measured_creators : null;
+  const speedEvidence=measured===0 ? "Waiting for another view snapshot"
+    : measured!==null ? n.accelerating_creators+" of "+measured+" measured creators speeding up"
+    : n.accelerating_creators+" creators speeding up";
+  c.appendChild(el("p","evidence",speedEvidence));
+  c.appendChild(el("div","meta",n.creators+" creators · "+fmt(n.total_views)+" views · "+n.regions));
   const t=el("div","thumbs");(n._cards||[]).forEach(x=>t.appendChild(video(x)));c.appendChild(t);
   return c;
 }
@@ -143,9 +152,11 @@ function render(){
   const R=document.getElementById("rising"),F=document.getElementById("forming");R.textContent="";F.textContent="";
   R.appendChild(el("h2","","Rising now ("+r.length+")"));
   if(!r.length){
-    const message=!list.length ? "No niches spotted in this country yet."
-      : country.value ? "No rising niches in this view yet."
-      : "Nothing is speeding up yet. It needs two or more runs (about 3 hours) to measure speed.";
+    const message=!list.length
+      ? (country.value ? "No niches spotted in this country yet." : "No niches met the reporting threshold in this snapshot.")
+      : list.every(n=>n.speed_data==="waiting for next run")
+        ? "Waiting for another view snapshot to confirm which niches are speeding up."
+        : "No niches in this view meet the Rising threshold yet.";
     R.appendChild(el("div","empty",message));
   }
   r.forEach(n=>R.appendChild(card(n)));

@@ -74,7 +74,9 @@ ACCEL_FACTOR = 1.2         # recent speed must be 20% above earlier average
 MIN_GAIN = 300             # ignore speed-ups smaller than 300 views (noise)
 MIN_GAP_HOURS = 1          # snapshots closer than this are not compared
 SEED_SEARCHES_PER_RUN = 15
-SCAN_COOLDOWN_HOURS = 20   # a second scan inside this window is turned into a cheap track
+HISTORY_DAYS = 14          # niche_history.csv keeps only this many days
+HISTORY_FIELDS = ["checked_at", "niche", "status", "creators", "accelerating_creators"]
+SCAN_COOLDOWN_HOURS = 20  # a second scan inside this window is turned into a cheap track
 # ------------------------------------------
 
 STOP = set("""
@@ -412,7 +414,8 @@ def analyze(now):
     if not rows:
         print("No niches met the reporting threshold in this snapshot.")
         return
-    append_csv("niche_history.csv", ["checked_at", "niche", "status", "creators", "accelerating_creators"], rows)
+    append_csv("niche_history.csv", HISTORY_FIELDS, rows)
+    prune_history(now)
 
     seeds = read_json("seeds.json", [])
     top = [r["niche"] for r in rows[:SEED_SEARCHES_PER_RUN]]
@@ -505,6 +508,20 @@ def scan(now):
     write_json("creators_seen.json", creators_seen)
     print(f"\nScanned {len(videos)} videos. Added {added} new to watchlist (now tracking {len(watch)}).")
     take_snapshots(watch, now, {k: v for k, v in videos.items() if k in watch})
+
+
+def prune_history(now):
+    """Keep niche_history.csv small and consistent with the retention promised on the page."""
+    cutoff = now - timedelta(days=HISTORY_DAYS)
+    keep = []
+    for row in read_csv("niche_history.csv"):
+        try:
+            stamp = datetime.strptime(row["checked_at"], "%Y-%m-%d %H:%M UTC").replace(tzinfo=timezone.utc)
+        except (KeyError, ValueError):
+            continue
+        if stamp >= cutoff:
+            keep.append(row)
+    write_csv("niche_history.csv", HISTORY_FIELDS, keep)
 
 
 def scanned_recently(now):

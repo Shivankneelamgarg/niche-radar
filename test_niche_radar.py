@@ -53,6 +53,20 @@ class RadarQualityTests(unittest.TestCase):
             with patch.dict("os.environ", {"RADAR_FORCE_SCAN": "1"}):
                 self.assertFalse(radar.scanned_recently(now))
 
+    def test_history_older_than_retention_is_dropped(self):
+        now = datetime(2026, 12, 20, 12, tzinfo=timezone.utc)
+        rows = [
+            {"checked_at": "2026-12-01 09:00 UTC", "niche": "old", "status": "FORMING", "creators": 3,
+             "accelerating_creators": 0},
+            {"checked_at": "2026-12-19 09:00 UTC", "niche": "new", "status": "RISING", "creators": 4,
+             "accelerating_creators": 2},
+            {"checked_at": "garbage", "niche": "bad", "status": "", "creators": 0, "accelerating_creators": 0},
+        ]
+        with tempfile.TemporaryDirectory() as directory, patch.object(radar, "DATA_DIR", directory):
+            radar.write_csv("niche_history.csv", radar.HISTORY_FIELDS, rows)
+            radar.prune_history(now)
+            self.assertEqual([r["niche"] for r in radar.read_csv("niche_history.csv")], ["new"])
+
     def test_empty_snapshot_clears_old_report(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(radar, "DATA_DIR", directory):
             report = Path(directory, "niches_today.json")

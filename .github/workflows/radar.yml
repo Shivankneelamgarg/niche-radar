@@ -68,6 +68,8 @@ jobs:
         run: |
           cp docs/index.html data/index.html
           cd data
+          # One fresh commit each run, no history: old data must not stay public in git.
+          git checkout --orphan data-publish
           git add -A
-          git diff --cached --quiet || git commit -m "radar ${{ steps.mode.outputs.mode }} $(date -u +%F\ %H:%M)"
-          git push origin data
+          git commit -q -m "radar ${{ steps.mode.outputs.mode }} $(date -u +%F\ %H:%M)"
+          git push --force origin data-publish:data

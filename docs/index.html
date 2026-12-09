@@ -4,67 +4,255 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Niche Radar - rising YouTube niches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Instrument+Serif&display=swap">
 <style>
-:root{--bg:#0f1115;--card:#171a21;--line:#262b36;--tx:#eef0f4;--mut:#9aa3b2;--g:#27c46b;--y:#f0b429;--b:#5b9dff}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-.wrap{max-width:1040px;margin:auto;padding:28px 18px 60px}
-h1{font-size:26px;margin:0}
-.sub{color:var(--mut);margin:6px 0 18px}
-.stats{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;color:var(--mut)}
-.stat b{display:block;font-size:20px;color:var(--tx)}
-.country-filter{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 16px}
-.country-filter label{font-weight:600;font-size:13px}
-.country-filter select{font:inherit;font-size:14px;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color-scheme:dark}
-.country-filter select:focus-visible{outline:2px solid var(--b);outline-offset:2px}
-.country-filter small{color:var(--mut)}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}
-.chip{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
-.chip.on{color:#fff;border-color:var(--b);background:#1b2a44}
-h2{font-size:17px;margin:26px 0 10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 14px}
-.head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 4px}
-.badge{font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;letter-spacing:.3px}
-.RISING{background:#12351f;color:var(--g)}.FORMING{background:#3a2e0d;color:var(--y)}
-.cat{background:#1b2a44;color:#9ec2ff}.new{background:#2a1b44;color:#c9a8ff}.abroad{background:#44331b;color:#ffcf9e}
-.topic{font-size:19px;font-weight:650;margin:2px 0 4px;overflow-wrap:anywhere}
-.evidence{color:var(--tx);font-size:13px;margin:0 0 5px}
-.meta{color:var(--mut);font-size:13px;margin:0 0 12px}
-.thumbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.v{display:block;color:inherit;text-decoration:none;background:#0f1218;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.v:hover{border-color:var(--b)}
-.v img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#222}
-.v div{padding:8px 10px;font-size:12.5px}
-.v .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--tx)}
-.v .s{color:var(--mut);margin-top:3px}
-.v .fast{color:var(--g)}
-.more{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:8px 14px;cursor:pointer}
-.empty{color:var(--mut);padding:30px 0}
-footer{color:var(--mut);font-size:12px;margin-top:30px}
-a{color:var(--b)}
+:root {
+  color-scheme: light;
+  --paper: #f6f7f3;
+  --surface: #fff;
+  --ink: #182b28;
+  --muted: #536762;
+  --line: #dce5de;
+  --teal: #12644f;
+  --teal-dark: #084e3c;
+  --mint: #e2f3ea;
+  --amber: #815111;
+  --honey: #fff1d9;
+  --radius: 18px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.5 "DM Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, select { font: inherit; }
+a { color: var(--teal); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
+.wrap { width: min(1180px, calc(100% - 64px)); margin-inline: auto; }
+.site-header { border-bottom: 1px solid var(--line); background: #fbfcf9; }
+.site-header .wrap { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 16px; font-weight: 800; letter-spacing: -.035em; }
+.radar-mark {
+  position: relative;
+  width: 33px;
+  height: 33px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #173e34;
+}
+.radar-mark::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #d8f6e6 0 1px, transparent 2px 4px, #b8dbc394 4.5px 5px, transparent 5.5px 8px, #b8dbc394 8.5px 9px, transparent 9.5px),
+    conic-gradient(from 270deg, transparent 0 70deg, #91e9b9 84deg 90deg, transparent 91deg);
+}
+.source-link { color: var(--ink); text-decoration: none; font-weight: 700; font-size: 13px; }
+.source-link:hover { color: var(--teal); text-decoration: underline; }
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 76px);
+  padding: clamp(26px, 4vw, 52px);
+  margin: 30px 0 18px;
+  border-radius: 25px;
+  border: 1px solid #d5e4d9;
+  background: radial-gradient(ellipse at 92% 6%, #d6eee0, transparent 62%), #edf4ec;
+}
+h1 {
+  margin: 0 0 12px;
+  font: 400 clamp(42px, 5.25vw, 75px)/.98 "Instrument Serif", Georgia, serif;
+  letter-spacing: -.035em;
+}
+h1 span { display: block; color: var(--teal-dark); }
+.sub { color: var(--muted); max-width: 36ch; margin: 0; font-size: clamp(14px, 1.6vw, 17px); }
+.snapshot {
+  padding: 18px 20px;
+  border: 1px solid #d5e5da;
+  border-radius: var(--radius);
+  background: #fcfefa;
+  box-shadow: 0 8px 25px #224b3610;
+  min-width: 0;
+}
+.snapshot-head { margin: 0 0 13px; font-size: 13px; letter-spacing: -.01em; }
+.stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding-bottom: 14px; }
+.stat { min-width: 0; color: var(--muted); font-size: 12px; padding-inline: 10px; }
+.stat:first-child { padding-left: 0; }
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat b { display: block; color: var(--ink); font-size: clamp(24px, 3vw, 36px); line-height: 1.15; font-weight: 700; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+.stat:first-child b { color: var(--teal); }
+.stat:nth-child(2) b { color: var(--amber); }
+.stamp { display: block; color: var(--muted); font-size: 11px; border-top: 1px solid var(--line); padding-top: 11px; }
+.filters {
+  display: grid;
+  grid-template-columns: minmax(160px, .25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 17px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 15px 18px;
+}
+.filter-label { display: block; color: var(--ink); font-size: 12px; font-weight: 750; margin-bottom: 6px; }
+.country-filter select {
+  width: 100%;
+  min-height: 38px;
+  color: var(--ink);
+  background: #f6f9f6;
+  border: 1px solid #cedbd1;
+  border-radius: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.country-filter select:disabled { cursor: wait; }
+.chips { display: flex; gap: 7px; flex-wrap: wrap; }
+.chip {
+  border: 1px solid var(--line);
+  background: #f8faf7;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 7px 11px;
+  min-height: 38px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--teal); color: var(--teal); }
+.chip.on { color: #fff; border-color: var(--teal-dark); background: var(--teal-dark); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.results { margin-top: 25px; }
+.section-heading { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; font-size: 21px; line-height: 1.3; font-weight: 780; letter-spacing: -.035em; }
+.section-count { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; padding: 2px 6px; border-radius: 8px; background: var(--mint); color: var(--teal-dark); font-size: 12px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+#forming .section-count { background: var(--honey); color: var(--amber); }
+.empty { margin: 0; padding: 12px 15px; background: #edf3ee; border: 1px solid #d8e5db; border-radius: 11px; color: var(--muted); font-size: 14px; }
+.card-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; }
+.card {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 17px;
+  box-shadow: 0 2px 4px #163b2e06;
+}
+.head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 0 0 9px; }
+.badge { font-size: 10px; font-weight: 800; letter-spacing: .045em; border-radius: 6px; padding: 3px 7px; }
+.RISING { color: var(--teal-dark); background: var(--mint); }
+.FORMING { color: var(--amber); background: var(--honey); }
+.cat, .new, .abroad { background: #eef3ef; color: #405952; letter-spacing: 0; }
+.new { color: #57417c; background: #f1eafa; }
+.topic { font-size: clamp(21px, 2.3vw, 27px); font-weight: 750; letter-spacing: -.04em; line-height: 1.1; margin: 0 0 7px; overflow-wrap: anywhere; }
+.evidence { color: var(--teal-dark); font-size: 12px; font-weight: 650; margin: 0 0 5px; }
+.meta { color: var(--muted); font-size: 12px; margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fit,minmax(115px,1fr)); gap: 8px; padding-top: 12px; border-top: 1px solid #edf1ed; }
+.v {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  background: #f7f9f6;
+  border: 1px solid #e1e9e2;
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+}
+.v:hover { color: var(--teal-dark); border-color: #77ad95; background: #f0f7f1; }
+.v img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #e5ebe5; }
+.video-copy { padding: 8px; min-width: 0; }
+.v .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 11.5px; font-weight: 700; line-height: 1.34; }
+.v .s { font-size: 10.5px; line-height: 1.35; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+.v .fast { color: var(--teal); font-weight: 750; }
+.more {
+  margin-top: 15px;
+  border: 1px solid #b9d0c1;
+  background: var(--surface);
+  color: var(--teal-dark);
+  border-radius: 9px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.more:hover { border-color: var(--teal); background: #eef6ef; }
+footer { margin: 28px 0 35px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+@media (max-width: 860px) {
+  .wrap { width: calc(100% - 40px); }
+  .hero { gap: 22px; padding: 24px; }
+  .card-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .wrap { width: calc(100% - 28px); }
+  .site-header .wrap { min-height: 55px; }
+  .hero { grid-template-columns: 1fr; margin-top: 16px; padding: 19px; gap: 17px; border-radius: 19px; }
+  h1 { font-size: clamp(40px, 11vw, 56px); }
+  .snapshot { padding: 12px 14px; border-radius: 12px; }
+  .snapshot-head { margin-bottom: 8px; }
+  .stats { padding-bottom: 9px; }
+  .stamp { padding-top: 7px; }
+  .filters { grid-template-columns: 1fr; gap: 10px; padding: 12px; }
+  .filters > div { min-width: 0; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; padding: 4px 4px 6px; margin: -4px -4px 0; scrollbar-width: thin; }
+  .chip { flex: none; white-space: nowrap; }
+  .results { margin-top: 20px; }
+  .card { padding: 13px; }
+  .thumbs { grid-template-columns: 1fr; }
+  .v { display: flex; align-items: center; }
+  .v img { width: 96px; min-height: 62px; align-self: stretch; }
+  .v .t { font-size: 12px; }
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Niche Radar</h1>
-  <p class="sub">YouTube niches that small creators are starting to win right now. <span id="stamp"></span></p>
-  <div class="country-filter">
-    <label for="country">Country</label>
-    <select id="country" aria-describedby="country-help" disabled>
-      <option value="">All tracked countries</option>
-      <option value="IN">India</option>
-      <option value="US">United States</option>
-      <option value="GB">United Kingdom</option>
-    </select>
-    <small id="country-help">Filter where a niche was spotted. Card totals cover all matching videos.</small>
+<header class="site-header">
+  <div class="wrap">
+    <div class="brand"><span class="radar-mark" aria-hidden="true"></span>Niche Radar</div>
+    <a class="source-link" href="https://github.com/Shivankneelamgarg/niche-radar">View on GitHub ↗</a>
   </div>
-  <div class="stats" id="stats" aria-live="polite"></div>
-  <div class="chips" id="chips"></div>
-  <div id="rising"></div>
-  <div id="forming"></div>
-  <footer>RISING = 3+ creators uploaded matching videos in 48h and 2+ are speeding up. FORMING = 3+ creators, speed-up not proven yet. Not affiliated with YouTube or Google. <a href="https://github.com/Shivankneelamgarg/niche-radar">Source</a></footer>
-</div>
+</header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="page-title">
+    <div>
+      <h1 id="page-title">Find your next <span>YouTube niche.</span></h1>
+      <p class="sub">See which topics small creators are picking up and where views are starting to accelerate.</p>
+    </div>
+    <div class="snapshot">
+      <h2 class="snapshot-head">Market snapshot</h2>
+      <div class="stats" id="stats" aria-live="polite">
+        <div class="stat"><b>–</b>Rising</div>
+        <div class="stat"><b>–</b>Forming</div>
+        <div class="stat"><b>–</b>Categories</div>
+      </div>
+      <span class="stamp" id="stamp">Loading the latest snapshot…</span>
+    </div>
+  </section>
+  <div class="filters" aria-label="Dashboard filters">
+    <div class="country-filter">
+      <label class="filter-label" for="country">Country</label>
+      <select id="country" aria-describedby="country-help" disabled>
+        <option value="">All tracked countries</option>
+        <option value="IN">India</option>
+        <option value="US">United States</option>
+        <option value="GB">United Kingdom</option>
+      </select>
+      <small class="sr-only" id="country-help">Filter where a niche was spotted. Card totals cover all matching videos.</small>
+    </div>
+    <div>
+      <div class="filter-label" id="category-label">Category</div>
+      <div class="chips" id="chips" role="group" aria-labelledby="category-label"></div>
+    </div>
+  </div>
+  <section class="results" id="rising" aria-label="Rising niches"></section>
+  <section class="results" id="forming" aria-label="Forming niches"></section>
+  <footer>Rising topics have matching uploads from at least 3 creators in 48 hours, with 2 or more speeding up. Forming topics are still being measured. Independent project. Not affiliated with YouTube or Google.</footer>
+</main>
 <script>
 const IMG=/^https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/hqdefault\.jpg$/, VID=/^https:\/\/youtu\.be\/[\w-]+$/;
 let ALL=[], CAT="All", SHOW_ALL_FORMING=false;
@@ -77,7 +265,7 @@ function video(c){
   const a=el("a","v");a.rel="noopener";a.target="_blank";
   if(VID.test(c.url))a.href=c.url;
   if(IMG.test(c.thumb)){const i=el("img");i.src=c.thumb;i.loading="lazy";i.alt="";a.appendChild(i);}
-  const d=el("div");d.appendChild(el("div","t",c.title));
+  const d=el("div","video-copy");d.appendChild(el("div","t",c.title));
   const s=el("div","s",c.channel+" - "+fmt(c.views)+" views");
   if(Number.isFinite(c.vph)){
     const before=Number.isFinite(c.earlier_vph) ? " vs "+fmt(c.earlier_vph)+"/hr earlier" : "";
@@ -86,7 +274,7 @@ function video(c){
   d.appendChild(s);a.appendChild(d);return a;
 }
 function card(n){
-  const c=el("div","card"),h=el("div","head");
+  const c=el("article","card"),h=el("div","head");
   h.appendChild(el("span","badge "+n.status,n.status));
   h.appendChild(el("span","badge cat",n.category||"Other"));
   if(n.new_niche)h.appendChild(el("span","badge new","NEW"));
@@ -146,11 +334,22 @@ country.addEventListener("change",()=>{
   SHOW_ALL_FORMING=false;
   renderFilters();
 });
+function resultHeading(label,count){
+  const heading=el("h2","section-heading",label);
+  heading.appendChild(el("span","section-count",count));
+  return heading;
+}
+function appendCards(section,niches){
+  if(!niches.length)return;
+  const grid=el("div","card-grid");
+  grid.append(...niches.map(card));
+  section.appendChild(grid);
+}
 function render(){
   const list=countryNiches().filter(n=>CAT==="All"||n.category===CAT);
   const r=list.filter(n=>n.status==="RISING"), f=list.filter(n=>n.status!=="RISING");
   const R=document.getElementById("rising"),F=document.getElementById("forming");R.textContent="";F.textContent="";
-  R.appendChild(el("h2","","Rising now ("+r.length+")"));
+  R.appendChild(resultHeading("Rising now",r.length));
   if(!r.length){
     const message=!list.length
       ? (country.value ? "No niches spotted in this country yet." : "No niches met the reporting threshold in this snapshot.")
@@ -159,9 +358,9 @@ function render(){
         : "No niches in this view meet the Rising threshold yet.";
     R.appendChild(el("div","empty",message));
   }
-  r.forEach(n=>R.appendChild(card(n)));
-  F.appendChild(el("h2","","Forming ("+f.length+")"));
-  (SHOW_ALL_FORMING?f:f.slice(0,8)).forEach(n=>F.appendChild(card(n)));
+  appendCards(R,r);
+  F.appendChild(resultHeading("Forming",f.length));
+  appendCards(F,SHOW_ALL_FORMING?f:f.slice(0,8));
   if(f.length>8&&!SHOW_ALL_FORMING){const b=el("button","more","Show all "+f.length);b.onclick=()=>{SHOW_ALL_FORMING=true;render();};F.appendChild(b);}
 }
 fetch("niches_today.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
@@ -169,7 +368,10 @@ fetch("niches_today.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r
   document.getElementById("stamp").textContent="Last check: "+j.checked_at;
   country.disabled=false;
   renderFilters();
-}).catch(()=>{document.getElementById("rising").appendChild(el("div","empty","No data yet. The first scan has to finish and publish niches_today.json."));});
+}).catch(()=>{
+  document.getElementById("stamp").textContent="Snapshot unavailable";
+  document.getElementById("rising").appendChild(el("div","empty","The latest snapshot could not be loaded."));
+});
 </script>
 </body>
 </html>

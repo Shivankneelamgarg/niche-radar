@@ -456,8 +456,11 @@ def track(now):
     watch = load_watchlist(now)
     if not watch:
         sys.exit("Watchlist khaali hai. Pehle RADAR_MODE=scan chalao.")
+    videos = fetch("videos", list(watch), part="snippet,statistics")
+    for vid, v in videos.items():
+        watch[vid]["category"] = v["snippet"].get("categoryId", "")
     write_csv("watchlist.csv", WATCH_FIELDS, list(watch.values()))
-    take_snapshots(watch, now, {})
+    take_snapshots(watch, now, videos)
 
 
 def main():

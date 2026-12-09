@@ -14,6 +14,11 @@ h1{font-size:26px;margin:0}
 .stats{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;color:var(--mut)}
 .stat b{display:block;font-size:20px;color:var(--tx)}
+.country-filter{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 16px}
+.country-filter label{font-weight:600;font-size:13px}
+.country-filter select{font:inherit;font-size:14px;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color-scheme:dark}
+.country-filter select:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.country-filter small{color:var(--mut)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}
 .chip{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
 .chip.on{color:#fff;border-color:var(--b);background:#1b2a44}
@@ -43,7 +48,17 @@ a{color:var(--b)}
 <div class="wrap">
   <h1>Niche Radar</h1>
   <p class="sub">YouTube niches that small creators are starting to win right now. <span id="stamp"></span></p>
-  <div class="stats" id="stats"></div>
+  <div class="country-filter">
+    <label for="country">Country</label>
+    <select id="country" aria-describedby="country-help" disabled>
+      <option value="">All tracked countries</option>
+      <option value="IN">India</option>
+      <option value="US">United States</option>
+      <option value="GB">United Kingdom</option>
+    </select>
+    <small id="country-help">Filter where a niche was spotted. Card totals cover all matching videos.</small>
+  </div>
+  <div class="stats" id="stats" aria-live="polite"></div>
   <div class="chips" id="chips"></div>
   <div id="rising"></div>
   <div id="forming"></div>
@@ -52,6 +67,9 @@ a{color:var(--b)}
 <script>
 const IMG=/^https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/hqdefault\.jpg$/, VID=/^https:\/\/youtu\.be\/[\w-]+$/;
 let ALL=[], CAT="All", SHOW_ALL_FORMING=false;
+const country=document.getElementById("country");
+const initialCountry=new URLSearchParams(location.search).get("country");
+if([...country.options].some(option=>option.value===initialCountry))country.value=initialCountry;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
 const fmt=n=>Number(n).toLocaleString("en-IN");
 function video(c){
@@ -75,12 +93,61 @@ function card(n){
   const t=el("div","thumbs");(n._cards||[]).forEach(x=>t.appendChild(video(x)));c.appendChild(t);
   return c;
 }
+function countryNiches(){
+  return country.value
+    ? ALL.filter(n=>(n.regions||"").split(",").some(region=>region.trim()===country.value))
+    : ALL;
+}
+function renderFilters(){
+  const niches=countryNiches();
+  const categories=[...new Set(niches.map(n=>n.category))].sort();
+  if(!categories.includes(CAT))CAT="All";
+
+  const rising=niches.filter(n=>n.status==="RISING").length;
+  const stats=document.getElementById("stats");
+  stats.replaceChildren(...[["Rising",rising],["Forming",niches.length-rising],["Categories",categories.length]].map(([label,count])=>{
+    const stat=el("div","stat");
+    stat.append(el("b","",count),document.createTextNode(label));
+    return stat;
+  }));
+
+  const chips=document.getElementById("chips");
+  chips.replaceChildren(...["All",...categories].map(category=>{
+    const button=el("button","chip"+(category===CAT?" on":""),category);
+    button.setAttribute("aria-pressed",String(category===CAT));
+    button.onclick=()=>{
+      CAT=category;
+      SHOW_ALL_FORMING=false;
+      for(const chip of chips.children){
+        const selected=chip===button;
+        chip.classList.toggle("on",selected);
+        chip.setAttribute("aria-pressed",String(selected));
+      }
+      render();
+    };
+    return button;
+  }));
+  render();
+}
+country.addEventListener("change",()=>{
+  const url=new URL(location.href);
+  if(country.value)url.searchParams.set("country",country.value);
+  else url.searchParams.delete("country");
+  history.replaceState(history.state,"",url);
+  SHOW_ALL_FORMING=false;
+  renderFilters();
+});
 function render(){
-  const list=ALL.filter(n=>CAT==="All"||n.category===CAT);
+  const list=countryNiches().filter(n=>CAT==="All"||n.category===CAT);
   const r=list.filter(n=>n.status==="RISING"), f=list.filter(n=>n.status!=="RISING");
   const R=document.getElementById("rising"),F=document.getElementById("forming");R.textContent="";F.textContent="";
   R.appendChild(el("h2","","Rising now ("+r.length+")"));
-  if(!r.length)R.appendChild(el("div","empty","Nothing is speeding up yet. It needs two or more runs (about 3 hours) to measure speed."));
+  if(!r.length){
+    const message=!list.length ? "No niches spotted in this country yet."
+      : country.value ? "No rising niches in this view yet."
+      : "Nothing is speeding up yet. It needs two or more runs (about 3 hours) to measure speed.";
+    R.appendChild(el("div","empty",message));
+  }
   r.forEach(n=>R.appendChild(card(n)));
   F.appendChild(el("h2","","Forming ("+f.length+")"));
   (SHOW_ALL_FORMING?f:f.slice(0,8)).forEach(n=>F.appendChild(card(n)));
@@ -89,14 +156,8 @@ function render(){
 fetch("niches_today.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
   ALL=j.niches;
   document.getElementById("stamp").textContent="Last check: "+j.checked_at;
-  const rising=ALL.filter(n=>n.status==="RISING").length;
-  const S=document.getElementById("stats");
-  [["Rising",rising],["Forming",ALL.length-rising],["Categories",new Set(ALL.map(n=>n.category)).size]].forEach(([k,v])=>{
-    const s=el("div","stat");s.appendChild(el("b","",v));s.appendChild(document.createTextNode(k));S.appendChild(s);});
-  const cats=["All",...[...new Set(ALL.map(n=>n.category))].sort()];
-  const C=document.getElementById("chips");
-  cats.forEach(c=>{const b=el("button","chip"+(c===CAT?" on":""),c);b.onclick=()=>{CAT=c;SHOW_ALL_FORMING=false;[...C.children].forEach(x=>x.classList.toggle("on",x.textContent===c));render();};C.appendChild(b);});
-  render();
+  country.disabled=false;
+  renderFilters();
 }).catch(()=>{document.getElementById("rising").appendChild(el("div","empty","No data yet. The first scan has to finish and publish niches_today.json."));});
 </script>
 </body>

@@ -182,6 +182,10 @@ h1 span { display: block; color: var(--teal-dark); }
   cursor: pointer;
 }
 .more:hover { border-color: var(--teal); background: #eef6ef; }
+.about { margin-top: 32px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.about .section-heading { font-size: 17px; margin-bottom: 8px; }
+.about ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+.about li { margin: 5px 0; }
 footer { margin: 28px 0 35px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 @media (max-width: 860px) {
   .wrap { width: calc(100% - 40px); }
@@ -251,6 +255,16 @@ footer { margin: 28px 0 35px; padding-top: 13px; border-top: 1px solid var(--lin
   </div>
   <section class="results" id="rising" aria-label="Rising niches"></section>
   <section class="results" id="forming" aria-label="Forming niches"></section>
+  <section class="about" id="about" aria-labelledby="about-title">
+    <h2 class="section-heading" id="about-title">About this data</h2>
+    <ul>
+      <li><b>Source:</b> public video and channel statistics (titles, tags, view counts, subscriber counts) from the YouTube Data API v3, through YouTube API Services.</li>
+      <li><b>No private data:</b> no sign-in, no OAuth, and no access to anyone's account, watch history or private information. Visitors are not tracked and this page sets no cookies.</li>
+      <li><b>What we keep:</b> a video stays in the watchlist for 7 days after upload, then it is dropped. Only the current snapshot is shown here.</li>
+      <li><b>Third parties:</b> your browser loads fonts from Google Fonts and thumbnails from YouTube's image servers (i.ytimg.com), which means those services can see your IP address.</li>
+      <li><b>Limits:</b> these are patterns in public data, not a prediction of the YouTube algorithm and not a promise of views.</li>
+    </ul>
+  </section>
   <footer>Rising topics have matching uploads from at least 3 creators in 48 hours, with 2 or more speeding up. Forming topics are still being measured. Independent project. Not affiliated with YouTube or Google. Uses YouTube API Services; by using this page you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a> and the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</footer>
 </main>
 <script>

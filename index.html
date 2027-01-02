@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Niche Radar - rising YouTube niches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Instrument+Serif&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f6f7f3;
+  --surface: #fff;
+  --ink: #182b28;
+  --muted: #536762;
+  --line: #dce5de;
+  --teal: #12644f;
+  --teal-dark: #084e3c;
+  --mint: #e2f3ea;
+  --amber: #815111;
+  --honey: #fff1d9;
+  --radius: 18px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.5 "DM Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, select { font: inherit; }
+a { color: var(--teal); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
+.wrap { width: min(1180px, calc(100% - 64px)); margin-inline: auto; }
+.site-header { border-bottom: 1px solid var(--line); background: #fbfcf9; }
+.site-header .wrap { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 16px; font-weight: 800; letter-spacing: -.035em; }
+.radar-mark {
+  position: relative;
+  width: 33px;
+  height: 33px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #173e34;
+}
+.radar-mark::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #d8f6e6 0 1px, transparent 2px 4px, #b8dbc394 4.5px 5px, transparent 5.5px 8px, #b8dbc394 8.5px 9px, transparent 9.5px),
+    conic-gradient(from 270deg, transparent 0 70deg, #91e9b9 84deg 90deg, transparent 91deg);
+}
+.source-link { color: var(--ink); text-decoration: none; font-weight: 700; font-size: 13px; }
+.source-link:hover { color: var(--teal); text-decoration: underline; }
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 76px);
+  padding: clamp(26px, 4vw, 52px);
+  margin: 30px 0 18px;
+  border-radius: 25px;
+  border: 1px solid #d5e4d9;
+  background: radial-gradient(ellipse at 92% 6%, #d6eee0, transparent 62%), #edf4ec;
+}
+h1 {
+  margin: 0 0 12px;
+  font: 400 clamp(42px, 5.25vw, 75px)/.98 "Instrument Serif", Georgia, serif;
+  letter-spacing: -.035em;
+}
+h1 span { display: block; color: var(--teal-dark); }
+.sub { color: var(--muted); max-width: 36ch; margin: 0; font-size: clamp(14px, 1.6vw, 17px); }
+.snapshot {
+  padding: 18px 20px;
+  border: 1px solid #d5e5da;
+  border-radius: var(--radius);
+  background: #fcfefa;
+  box-shadow: 0 8px 25px #224b3610;
+  min-width: 0;
+}
+.snapshot-head { margin: 0 0 13px; font-size: 13px; letter-spacing: -.01em; }
+.stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding-bottom: 14px; }
+.stat { min-width: 0; color: var(--muted); font-size: 12px; padding-inline: 10px; }
+.stat:first-child { padding-left: 0; }
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat b { display: block; color: var(--ink); font-size: clamp(24px, 3vw, 36px); line-height: 1.15; font-weight: 700; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+.stat:first-child b { color: var(--teal); }
+.stat:nth-child(2) b { color: var(--amber); }
+.stamp { display: block; color: var(--muted); font-size: 11px; border-top: 1px solid var(--line); padding-top: 11px; }
+.filters {
+  display: grid;
+  grid-template-columns: minmax(160px, .25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 17px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 15px 18px;
+}
+.filter-label { display: block; color: var(--ink); font-size: 12px; font-weight: 750; margin-bottom: 6px; }
+.country-filter select {
+  width: 100%;
+  min-height: 38px;
+  color: var(--ink);
+  background: #f6f9f6;
+  border: 1px solid #cedbd1;
+  border-radius: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.country-filter select:disabled { cursor: wait; }
+.chips { display: flex; gap: 7px; flex-wrap: wrap; }
+.chip {
+  border: 1px solid var(--line);
+  background: #f8faf7;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 7px 11px;
+  min-height: 38px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--teal); color: var(--teal); }
+.chip.on { color: #fff; border-color: var(--teal-dark); background: var(--teal-dark); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.results { margin-top: 25px; }
+.section-heading { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; font-size: 21px; line-height: 1.3; font-weight: 780; letter-spacing: -.035em; }
+.section-count { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; padding: 2px 6px; border-radius: 8px; background: var(--mint); color: var(--teal-dark); font-size: 12px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+#forming .section-count { background: var(--honey); color: var(--amber); }
+.empty { margin: 0; padding: 12px 15px; background: #edf3ee; border: 1px solid #d8e5db; border-radius: 11px; color: var(--muted); font-size: 14px; }
+.card-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; }
+.card {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 17px;
+  box-shadow: 0 2px 4px #163b2e06;
+}
+.head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 0 0 9px; }
+.badge { font-size: 10px; font-weight: 800; letter-spacing: .045em; border-radius: 6px; padding: 3px 7px; }
+.RISING { color: var(--teal-dark); background: var(--mint); }
+.FORMING { color: var(--amber); background: var(--honey); }
+.cat, .new, .abroad { background: #eef3ef; color: #405952; letter-spacing: 0; }
+.new { color: #57417c; background: #f1eafa; }
+.topic { font-size: clamp(21px, 2.3vw, 27px); font-weight: 750; letter-spacing: -.04em; line-height: 1.1; margin: 0 0 7px; overflow-wrap: anywhere; }
+.evidence { color: var(--teal-dark); font-size: 12px; font-weight: 650; margin: 0 0 5px; }
+.meta { color: var(--muted); font-size: 12px; margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fit,minmax(115px,1fr)); gap: 8px; padding-top: 12px; border-top: 1px solid #edf1ed; }
+.v {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  background: #f7f9f6;
+  border: 1px solid #e1e9e2;
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+}
+.v:hover { color: var(--teal-dark); border-color: #77ad95; background: #f0f7f1; }
+.v img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #e5ebe5; }
+.video-copy { padding: 8px; min-width: 0; }
+.v .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 11.5px; font-weight: 700; line-height: 1.34; }
+.v .s { font-size: 10.5px; line-height: 1.35; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+.v .fast { color: var(--teal); font-weight: 750; }
+.more {
+  margin-top: 15px;
+  border: 1px solid #b9d0c1;
+  background: var(--surface);
+  color: var(--teal-dark);
+  border-radius: 9px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.more:hover { border-color: var(--teal); background: #eef6ef; }
+.about { margin-top: 32px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.about .section-heading { font-size: 17px; margin-bottom: 8px; }
+.about ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+.about li { margin: 5px 0; }
+footer { margin: 28px 0 35px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+@media (max-width: 860px) {
+  .wrap { width: calc(100% - 40px); }
+  .hero { gap: 22px; padding: 24px; }
+  .card-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .wrap { width: calc(100% - 28px); }
+  .site-header .wrap { min-height: 55px; }
+  .hero { grid-template-columns: 1fr; margin-top: 16px; padding: 19px; gap: 17px; border-radius: 19px; }
+  h1 { font-size: clamp(40px, 11vw, 56px); }
+  .snapshot { padding: 12px 14px; border-radius: 12px; }
+  .snapshot-head { margin-bottom: 8px; }
+  .stats { padding-bottom: 9px; }
+  .stamp { padding-top: 7px; }
+  .filters { grid-template-columns: 1fr; gap: 10px; padding: 12px; }
+  .filters > div { min-width: 0; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; padding: 4px 4px 6px; margin: -4px -4px 0; scrollbar-width: thin; }
+  .chip { flex: none; white-space: nowrap; }
+  .results { margin-top: 20px; }
+  .card { padding: 13px; }
+  .thumbs { grid-template-columns: 1fr; }
+  .v { display: flex; align-items: center; }
+  .v img { width: 96px; min-height: 62px; align-self: stretch; }
+  .v .t { font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <div class="brand"><span class="radar-mark" aria-hidden="true"></span>Niche Radar</div>
+    <a class="source-link" href="https://github.com/Shivankneelamgarg/niche-radar">View on GitHub ↗</a>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="page-title">
+    <div>
+      <h1 id="page-title">Find your next <span>YouTube niche.</span></h1>
+      <p class="sub">See which topics small creators are picking up and where views are starting to accelerate.</p>
+    </div>
+    <div class="snapshot">
+      <h2 class="snapshot-head">Market snapshot</h2>
+      <div class="stats" id="stats" aria-live="polite">
+        <div class="stat"><b>–</b>Rising</div>
+        <div class="stat"><b>–</b>Forming</div>
+        <div class="stat"><b>–</b>Categories</div>
+      </div>
+      <span class="stamp" id="stamp">Loading the latest snapshot…</span>
+    </div>
+  </section>
+  <div class="filters" aria-label="Dashboard filters">
+    <div class="country-filter">
+      <label class="filter-label" for="country">Country</label>
+      <select id="country" aria-describedby="country-help" disabled>
+        <option value="">All tracked countries</option>
+        <option value="IN">India</option>
+        <option value="US">United States</option>
+        <option value="GB">United Kingdom</option>
+      </select>
+      <small class="sr-only" id="country-help">Filter where a niche was spotted. Card totals cover all matching videos.</small>
+    </div>
+    <div>
+      <div class="filter-label" id="category-label">Category</div>
+      <div class="chips" id="chips" role="group" aria-labelledby="category-label"></div>
+    </div>
+  </div>
+  <section class="results" id="rising" aria-label="Rising niches"></section>
+  <section class="results" id="forming" aria-label="Forming niches"></section>
+  <section class="about" id="about" aria-labelledby="about-title">
+    <h2 class="section-heading" id="about-title">About this data</h2>
+    <ul>
+      <li><b>Source:</b> public video and channel statistics (titles, tags, view counts, subscriber counts) from the YouTube Data API v3, through YouTube API Services.</li>
+      <li><b>No private data:</b> no sign-in, no OAuth, and no access to anyone's account, watch history or private information. Visitors are not tracked and this page sets no cookies.</li>
+      <li><b>What we keep:</b> a video stays in the watchlist for 7 days after upload, then it is dropped. Only the current snapshot is shown here.</li>
+      <li><b>Third parties:</b> your browser loads fonts from Google Fonts and thumbnails from YouTube's image servers (i.ytimg.com), which means those services can see your IP address.</li>
+      <li><b>Limits:</b> these are patterns in public data, not a prediction of the YouTube algorithm and not a promise of views.</li>
+    </ul>
+  </section>
+  <footer>Rising topics have matching uploads from at least 3 creators in 48 hours, with 2 or more speeding up. Forming topics are still being measured. Independent project. Not affiliated with YouTube or Google. Uses YouTube API Services; by using this page you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a> and the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</footer>
+</main>
+<script>
+const IMG=/^https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/hqdefault\.jpg$/, VID=/^https:\/\/youtu\.be\/[\w-]+$/;
+let ALL=[], CAT="All", SHOW_ALL_FORMING=false;
+const country=document.getElementById("country");
+const initialCountry=new URLSearchParams(location.search).get("country");
+if([...country.options].some(option=>option.value===initialCountry))country.value=initialCountry;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
+const fmt=n=>Number(n).toLocaleString("en-IN");
+function video(c){
+  const a=el("a","v");a.rel="noopener";a.target="_blank";
+  if(VID.test(c.url))a.href=c.url;
+  if(IMG.test(c.thumb)){const i=el("img");i.src=c.thumb;i.loading="lazy";i.alt="";a.appendChild(i);}
+  const d=el("div","video-copy");d.appendChild(el("div","t",c.title));
+  const s=el("div","s",c.channel+" - "+fmt(c.views)+" views");
+  if(Number.isFinite(c.vph)){
+    const before=Number.isFinite(c.earlier_vph) ? " vs "+fmt(c.earlier_vph)+"/hr earlier" : "";
+    s.appendChild(el("span",c.accelerating?"fast":""," · "+fmt(c.vph)+"/hr now"+before));
+  }
+  d.appendChild(s);a.appendChild(d);return a;
+}
+function card(n){
+  const c=el("article","card"),h=el("div","head");
+  h.appendChild(el("span","badge "+n.status,n.status));
+  h.appendChild(el("span","badge cat",n.category||"Other"));
+  if(n.new_niche)h.appendChild(el("span","badge new","NEW"));
+  if(n.not_in_home_yet)h.appendChild(el("span","badge abroad",n.not_in_home_yet));
+  c.appendChild(h);
+  c.appendChild(el("h3","topic",n.niche.charAt(0).toUpperCase()+n.niche.slice(1)));
+  const measured=Number.isInteger(n.measured_creators) ? n.measured_creators : null;
+  if(measured!==0){
+    const speedEvidence=measured!==null ? n.accelerating_creators+" of "+measured+" measured creators speeding up"
+      : n.accelerating_creators+" creators speeding up";
+    c.appendChild(el("p","evidence",speedEvidence));
+  }
+  c.appendChild(el("div","meta",n.creators+" creators · "+fmt(n.total_views)+" views · "+n.regions));
+  const t=el("div","thumbs");(n._cards||[]).forEach(x=>t.appendChild(video(x)));c.appendChild(t);
+  return c;
+}
+function countryNiches(){
+  return country.value
+    ? ALL.filter(n=>(n.regions||"").split(",").some(region=>region.trim()===country.value))
+    : ALL;
+}
+function renderFilters(){
+  const niches=countryNiches();
+  const categories=[...new Set(niches.map(n=>n.category))].sort();
+  if(!categories.includes(CAT))CAT="All";
+
+  const rising=niches.filter(n=>n.status==="RISING").length;
+  const stats=document.getElementById("stats");
+  stats.replaceChildren(...[["Rising",rising],["Forming",niches.length-rising],["Categories",categories.length]].map(([label,count])=>{
+    const stat=el("div","stat");
+    stat.append(el("b","",count),document.createTextNode(label));
+    return stat;
+  }));
+
+  const chips=document.getElementById("chips");
+  chips.replaceChildren(...["All",...categories].map(category=>{
+    const button=el("button","chip"+(category===CAT?" on":""),category);
+    button.setAttribute("aria-pressed",String(category===CAT));
+    button.onclick=()=>{
+      CAT=category;
+      SHOW_ALL_FORMING=false;
+      for(const chip of chips.children){
+        const selected=chip===button;
+        chip.classList.toggle("on",selected);
+        chip.setAttribute("aria-pressed",String(selected));
+      }
+      render();
+    };
+    return button;
+  }));
+  render();
+}
+country.addEventListener("change",()=>{
+  const url=new URL(location.href);
+  if(country.value)url.searchParams.set("country",country.value);
+  else url.searchParams.delete("country");
+  history.replaceState(history.state,"",url);
+  SHOW_ALL_FORMING=false;
+  renderFilters();
+});
+function resultHeading(label,count){
+  const heading=el("h2","section-heading",label);
+  heading.appendChild(el("span","section-count",count));
+  return heading;
+}
+function appendCards(section,niches){
+  if(!niches.length)return;
+  const grid=el("div","card-grid");
+  grid.append(...niches.map(card));
+  section.appendChild(grid);
+}
+function render(){
+  const list=countryNiches().filter(n=>CAT==="All"||n.category===CAT);
+  const r=list.filter(n=>n.status==="RISING"), f=list.filter(n=>n.status!=="RISING");
+  const R=document.getElementById("rising"),F=document.getElementById("forming");R.textContent="";F.textContent="";
+  R.appendChild(resultHeading("Rising now",r.length));
+  if(!r.length){
+    const message=!list.length
+      ? (country.value ? "No niches spotted in this country yet." : "No niches met the reporting threshold in this snapshot.")
+      : list.every(n=>n.speed_data==="waiting for next run")
+        ? "Waiting for another view snapshot to confirm which niches are speeding up."
+        : "No niches in this view meet the Rising threshold yet.";
+    R.appendChild(el("div","empty",message));
+  }
+  appendCards(R,r);
+  F.appendChild(resultHeading("Forming",f.length));
+  appendCards(F,SHOW_ALL_FORMING?f:f.slice(0,8));
+  if(f.length>8&&!SHOW_ALL_FORMING){const b=el("button","more","Show all "+f.length);b.onclick=()=>{SHOW_ALL_FORMING=true;render();};F.appendChild(b);}
+}
+let CHECKED_AT="", LOADED=false;
+function ago(){
+  const t=Date.parse(CHECKED_AT.replace(" UTC","Z").replace(" ","T"));
+  if(!Number.isFinite(t))return "";
+  const m=Math.max(0,Math.round((Date.now()-t)/60000));
+  return m<60 ? m+" min ago" : m<2880 ? Math.round(m/60)+" h ago" : Math.round(m/1440)+" days ago";
+}
+function stamp(){
+  if(CHECKED_AT)document.getElementById("stamp").textContent="Last check: "+CHECKED_AT+" ("+ago()+"). This page refreshes by itself.";
+}
+function load(){
+  return fetch("niches_today.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+    const changed=j.checked_at!==CHECKED_AT||!LOADED;
+    CHECKED_AT=j.checked_at;LOADED=true;stamp();
+    if(changed){ALL=j.niches;country.disabled=false;renderFilters();}
+  }).catch(()=>{
+    if(LOADED)return;
+    document.getElementById("stamp").textContent="Snapshot unavailable";
+    document.getElementById("rising").replaceChildren(el("div","empty","The latest snapshot could not be loaded."));
+  });
+}
+load();
+setInterval(load,5*60*1000);
+setInterval(stamp,60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load();});
+</script>
+</body>
+</html>
